@@ -32,19 +32,48 @@ Every generated document is archived in a searchable per-corporation document li
 ## Stack
 
 - [Next.js](https://nextjs.org) (App Router, TypeScript, Tailwind CSS, server actions)
-- [Prisma](https://prisma.io) ORM with SQLite for development (swap `datasource` to
-  PostgreSQL for production)
+- [Prisma](https://prisma.io) ORM with PostgreSQL
 - [Anthropic Claude API](https://docs.claude.com) for document drafting and conflict
   analysis — with deterministic template fallbacks when no API key is configured
 
-## Getting started
+## Getting started (local development)
+
+Requires Node.js 20+ and a PostgreSQL database (a free [Neon](https://neon.tech) database
+works fine for development too — just paste its connection string).
 
 ```bash
 npm install
-npx prisma db push          # create the SQLite database
+cp .env.example .env        # then set DATABASE_URL to your Postgres connection string
+npx prisma db push          # create the tables
 npx tsx prisma/seed.ts      # optional: load a demo corporation
 npm run dev                 # http://localhost:3000
 ```
+
+## Deploying to Vercel (beta testing URL)
+
+The repository is deploy-ready: `npm run build` runs `prisma generate`, syncs the schema
+to the database (`prisma db push`), and builds the app, so a plain Vercel deployment works
+with no extra configuration.
+
+1. **Database** — create a free PostgreSQL database on [Neon](https://neon.tech) (or use
+   Vercel's Marketplace → Neon integration, which does steps 1 and 3 together). Copy the
+   connection string.
+2. **Import the repo** — at [vercel.com/new](https://vercel.com/new), sign in with GitHub
+   and import this repository. Framework preset: Next.js (auto-detected). Select the
+   branch you want to deploy.
+3. **Environment variables** — in the project settings, add:
+   - `DATABASE_URL` — the Neon connection string (required)
+   - `ANTHROPIC_API_KEY` — from [console.anthropic.com](https://console.anthropic.com)
+     (optional but recommended; enables AI drafting)
+4. **Deploy** — Vercel builds and gives you a public URL like
+   `https://charlie-<your-team>.vercel.app`. Share it with your beta testers.
+
+> ⚠️ **Before real client data goes in:** the app has no authentication yet — anyone with
+> the URL can view and edit all records. Keep the beta URL private, or add a login layer
+> (e.g. Vercel's deployment protection, or an auth library like Auth.js/Clerk) first.
+
+To load the demo corporation into the production database, run the seed locally with the
+production `DATABASE_URL` in your `.env`: `npx tsx prisma/seed.ts`.
 
 ### Enabling AI drafting
 
