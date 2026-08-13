@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Corporation {
+  id                  String   @id @default(cuid())
+  name                String
+  secRegistrationNo   String?
+  tin                 String?
+  principalOffice     String?
+  dateOfIncorporation DateTime?
+  fiscalYearEnd       String? // e.g. "December 31"
+  createdAt           DateTime @default(now())
+
+  stockClasses        StockClass[]
+  stockholders        Stockholder[]
+  officers            Officer[]
+  meetings            Meeting[]
+  transferBookEntries TransferBookEntry[]
+  financialStatements FinancialStatement[]
+  documents           Document[]
+}
+
+model StockClass {
+  id               String  @id @default(cuid())
+  corporationId    String
+  name             String // e.g. "Common", "Preferred A"
+  parValue         Float // in PHP
+  authorizedShares Int
+
+  corporation   Corporation        @relation(fields: [corporationId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+  certificates  StockCertificate[]
+}
+
+model Stockholder {
+  id            String  @id @default(cuid())
+  corporationId String
+  name          String
+  address       String?
+  nationality   String?
+  tin           String?
+  email         String?
+
+  corporation   Corporation        @relation(fields: [corporationId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+  certificates  StockCertificate[]
+  transfersFrom TransferBookEntry[] @relation("TransferFrom")
+  transfersTo   TransferBookEntry[] @relation("TransferTo")
+}
+
+model Officer {
+  id            String  @id @default(cuid())
+  corporationId String
+  name          String
+  position      String // Director, President, Corporate Secretary, Treasurer, etc.
+  isDirector    Boolean @default(false)
+  email         String?
+
+  corporation Corporation @relation(fields: [corporationId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id               String   @id @default(cuid())
+  stockholderId    String
+  stockClassId     String
+  sharesSubscribed Int
+  pricePerShare    Float
+  amountPaid       Float    @default(0)
+  dateSubscribed   DateTime @default(now())
+  documentId       String?  @unique
+
+  stockholder Stockholder @relation(fields: [stockholderId], references: [id], onDelete: Cascade)
+  stockClass  StockClass  @relation(fields: [stockClassId], references: [id], onDelete: Cascade)
+  document    Document?   @relation(fields: [documentId], references: [id])
+}
+
+model StockCertificate {
+  id            String   @id @default(cuid())
+  certificateNo String
+  stockholderId String
+  stockClassId  String
+  shares        Int
+  dateIssued    DateTime @default(now())
+  status        String   @default("ACTIVE") // ACTIVE | CANCELLED | TRANSFERRED
+  documentId    String?  @unique
+
+  stockholder Stockholder @relation(fields: [stockholderId], references: [id], onDelete: Cascade)
+  stockClass  StockClass  @relation(fields: [stockClassId], references: [id], onDelete: Cascade)
+  document    Document?   @relation(fields: [documentId], references: [id])
+}
+
+model TransferBookEntry {
+  id                String   @id @default(cuid())
+  corporationId     String
+  entryDate         DateTime @default(now())
+  type              String // ISSUANCE | TRANSFER | CANCELLATION
+  fromStockholderId String?
+  toStockholderId   String?
+  certificateNos    String? // comma-separated cert numbers involved
+  shares            Int
+  considerationPhp  Float?
+  notes             String?
+
+  corporation     Corporation  @relation(fields: [corporationId], references: [id], onDelete: Cascade)
+  fromStockholder Stockholder? @relation("TransferFrom", fields: [fromStockholderId], references: [id])
+  toStockholder   Stockholder? @relation("TransferTo", fields: [toStockholderId], references: [id])
+}
+
+model Meeting {
+  id            String   @id @default(cuid())
+  corporationId String
+  type          String // ANNUAL_STOCKHOLDERS | SPECIAL_STOCKHOLDERS | REGULAR_BOARD | SPECIAL_BOARD
+  scheduledAt   DateTime
+  venue         String?
+  agenda        String? // newline-separated agenda items
+  status        String   @default("SCHEDULED") // SCHEDULED | HELD | CANCELLED
+
+  corporation Corporation @relation(fields: [corporationId], references: [id], onDelete: Cascade)
+  notices     Notice[]
+  minutes     Minutes?
+}
+
+model Notice {
+  id         String    @id @default(cuid())
+  meetingId  String
+  body       String
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+  recipients String? // comma-separated emails
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model Minutes {
+  id        String   @id @default(cuid())
+  meetingId String   @unique
+  body      String
+  status    String   @default("DRAFT") // DRAFT | FINAL
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  meeting     Meeting      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  resolutions Resolution[]
+}
+
+model Resolution {
+  id        String   @id @default(cuid())
+  minutesId String
+  number    String // e.g. "BR-2026-001"
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  minutes Minutes @relation(fields: [minutesId], references: [id], onDelete: Cascade)
+}
+
+model FinancialStatement {
+  id               String   @id @default(cuid())
+  corporationId    String
+  fiscalYear       Int
+  periodEnd        DateTime
+  type             String   @default("AUDITED") // AUDITED | INTERIM
+  totalAssets      Float?
+  totalLiabilities Float?
+  totalEquity      Float?
+  revenue          Float?
+  netIncome        Float?
+  filedWithSec     Boolean  @default(false)
+  filedAt          DateTime?
+  notes            String?
+
+  corporation Corporation @relation(fields: [corporationId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  corporationId String
+  type          String // STOCK_CERTIFICATE | SUBSCRIPTION_AGREEMENT | NOTICE_ASM | NOTICE_REGULAR_BOARD | NOTICE_SPECIAL_BOARD | MINUTES_STOCKHOLDERS | MINUTES_BOARD | OTHER
+  title         String
+  content       String // markdown/plain text
+  createdAt     DateTime @default(now())
+  generatedByAi Boolean  @default(false)
+
+  corporation   Corporation       @relation(fields: [corporationId], references: [id], onDelete: Cascade)
+  subscription  Subscription?
+  certificate   StockCertificate?
+}
