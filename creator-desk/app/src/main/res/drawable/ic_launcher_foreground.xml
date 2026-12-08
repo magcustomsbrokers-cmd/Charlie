@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Screen -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M37,35h34a7,7 0 0 1 7,7v22a7,7 0 0 1 -7,7h-34a7,7 0 0 1 -7,-7v-22a7,7 0 0 1 7,-7z" />
+    <!-- Play button -->
+    <path
+        android:fillColor="#FF5B4BDB"
+        android:pathData="M49,45.5l12,7.5l-12,7.5z" />
+    <!-- Desk stand -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M51,71h6v4h-6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,75h22a2,2 0 0 1 0,4h-22a2,2 0 0 1 0,-4z" />
+</vector>
